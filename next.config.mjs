@@ -13,6 +13,8 @@ function getSupabaseHostname() {
 const supabaseHostname = getSupabaseHostname()
 
 const nextConfig = {
+  serverExternalPackages: ['sharp'],
+  serverExternalPackages: ['sharp'],
   images: {
     unoptimized: true,
     remotePatterns: supabaseHostname
@@ -41,3 +43,4 @@ const nextConfig = {
 }
 
 export default nextConfig
+
