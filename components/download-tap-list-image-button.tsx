@@ -1,7 +1,7 @@
 import { ImageDown } from 'lucide-react'
 
 export function DownloadTapListImageButton({ branchSlug }: { branchSlug: string }) {
-  const imageUrl = `/api/taplist-image?ubicacion=${encodeURIComponent(branchSlug)}&download=1`
+  const imageUrl = `/taplist/share?ubicacion=${encodeURIComponent(branchSlug)}`
 
   return (
     <a
