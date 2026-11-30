@@ -1,7 +1,7 @@
 'use client'
 
 import { Download, ExternalLink, ImageDown } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 
 const BRANCHES = [
   { label: 'Americana', value: 'americana' },
@@ -15,32 +15,54 @@ export function TapListImagePage({ initialLocation }: { initialLocation: string 
     : 'americana'
   const [location, setLocation] = useState(validInitialLocation)
   const imageUrl = `/api/taplist-image?ubicacion=${location}`
+  const [previewUrl, setPreviewUrl] = useState(imageUrl)
+
+  async function renderPng(url: string) {
+    const response = await fetch(url, { cache: 'no-store' })
+    if (!response.ok) throw new Error('No se pudo generar la imagen')
+    const svgUrl = URL.createObjectURL(await response.blob())
+    const image = new Image()
+    await new Promise<void>((resolve, reject) => {
+      image.onload = () => resolve()
+      image.onerror = () => reject(new Error('No se pudo cargar la imagen'))
+      image.src = svgUrl
+    })
+    const canvas = document.createElement('canvas')
+    canvas.width = 1080
+    canvas.height = 1920
+    const context = canvas.getContext('2d')
+    if (!context) throw new Error('No se pudo preparar la imagen')
+    context.drawImage(image, 0, 0, 1080, 1920)
+    URL.revokeObjectURL(svgUrl)
+    return await new Promise<string>((resolve, reject) => {
+      canvas.toBlob((png) => {
+        if (!png) {
+          reject(new Error('No se pudo exportar el PNG'))
+          return
+        }
+        resolve(URL.createObjectURL(png))
+      }, 'image/png')
+    })
+  }
+
+  useEffect(() => {
+    let active = true
+    void renderPng(imageUrl).then((pngUrl) => {
+      if (active) setPreviewUrl(pngUrl)
+      else URL.revokeObjectURL(pngUrl)
+    })
+    return () => {
+      active = false
+    }
+  }, [imageUrl])
 
   async function downloadPng() {
-    const response = await fetch(imageUrl, { cache: 'no-store' })
-    if (!response.ok) throw new Error('No se pudo generar la imagen')
-    const svgBlob = await response.blob()
-    const objectUrl = URL.createObjectURL(svgBlob)
-    const image = new Image()
-    image.onload = () => {
-      const canvas = document.createElement('canvas')
-      canvas.width = 1080
-      canvas.height = 1920
-      const context = canvas.getContext('2d')
-      if (!context) return
-      context.drawImage(image, 0, 0, 1080, 1920)
-      canvas.toBlob((png) => {
-        if (!png) return
-        const downloadUrl = URL.createObjectURL(png)
-        const link = document.createElement('a')
-        link.href = downloadUrl
-        link.download = `craft-${location}-tap-list.png`
-        link.click()
-        URL.revokeObjectURL(downloadUrl)
-      }, 'image/png')
-      URL.revokeObjectURL(objectUrl)
-    }
-    image.src = objectUrl
+    const pngUrl = previewUrl.startsWith('blob:') ? previewUrl : await renderPng(imageUrl)
+    const link = document.createElement('a')
+    link.href = pngUrl
+    link.download = `craft-${location}-tap-list.png`
+    link.click()
+    if (pngUrl !== previewUrl) URL.revokeObjectURL(pngUrl)
   }
 
   function changeLocation(nextLocation: string) {
@@ -81,7 +103,7 @@ export function TapListImagePage({ initialLocation }: { initialLocation: string 
           <div className="overflow-hidden border border-foreground/15 bg-black shadow-2xl">
             <img
               key={imageUrl}
-              src={imageUrl}
+              src={previewUrl}
               alt={`Tap List de ${BRANCHES.find((branch) => branch.value === location)?.label ?? location}`}
               className="block h-auto w-full"
             />
