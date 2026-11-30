@@ -47,8 +47,8 @@ function buildOverlaySvg({
   <rect width="1080" height="1920" fill="#050505"/>
   <image href="${heroDataUrl}" x="0" y="0" width="1080" height="380" preserveAspectRatio="xMidYMid slice"/>
   <rect width="1080" height="380" fill="#000000" fill-opacity="0.56"/>
-  <text x="540" y="102" fill="#f7f4ee" font-family="Arial, Helvetica, sans-serif" font-size="58" font-weight="800" letter-spacing="16" text-anchor="middle">CRAFT</text>
-  <text x="540" y="245" fill="#f7f4ee" font-family="Arial, Helvetica, sans-serif" font-size="54" font-weight="900" letter-spacing="2" text-anchor="middle">${escapeXml(branchName.toUpperCase())}</text>
+  <text x="540" y="130" fill="#f7f4ee" font-family="Arial, Helvetica, sans-serif" font-size="92" font-weight="800" letter-spacing="22" text-anchor="middle">CRAFT</text>
+  <text x="540" y="245" fill="#f7f4ee" font-family="Arial, Helvetica, sans-serif" font-size="40" font-weight="900" letter-spacing="2" text-anchor="middle">${escapeXml(branchName.toUpperCase())}</text>
   <text x="540" y="302" fill="#f47b3b" font-family="Arial, Helvetica, sans-serif" font-size="26" font-weight="800" letter-spacing="5" text-anchor="middle">TAP LIST</text>
   <rect x="508" y="320" width="64" height="5" fill="#f47b3b"/>
   <text x="64" y="442" fill="#a7a39d" font-family="Arial, Helvetica, sans-serif" font-size="22" font-style="italic">Cervezas disponibles en barra</text>
