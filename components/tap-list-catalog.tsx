@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
+import { DownloadTapListImageButton } from '@/components/download-tap-list-image-button'
 import { ShareTapListButton } from '@/components/share-tap-list-button'
 import type { TapListFull } from '@/lib/db-types'
 
@@ -105,7 +106,10 @@ export function TapListCatalog({
                         </p>
                       ) : null}
                     </div>
-                    <ShareTapListButton branchName={list.locations.name} branchSlug={list.locations.slug} />
+                    <div className="flex items-center gap-2">
+                      <DownloadTapListImageButton branchSlug={list.locations.slug} />
+                      <ShareTapListButton branchName={list.locations.name} branchSlug={list.locations.slug} />
+                    </div>
                   </div>
                 </div>
 
