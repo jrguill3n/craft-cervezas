@@ -47,15 +47,13 @@ function buildOverlaySvg({
   <rect width="1080" height="1920" fill="#050505"/>
   <image href="${heroDataUrl}" x="0" y="0" width="1080" height="380" preserveAspectRatio="xMidYMid slice"/>
   <rect width="1080" height="380" fill="#000000" fill-opacity="0.56"/>
-  <text x="64" y="86" fill="#f7f4ee" font-family="Arial, Helvetica, sans-serif" font-size="34" font-weight="800" letter-spacing="12">CRAFT</text>
-  <text x="64" y="265" fill="#f7f4ee" font-family="Arial, Helvetica, sans-serif" font-size="72" font-weight="900" letter-spacing="2">${escapeXml(branchName.toUpperCase())}</text>
-  <text x="64" y="315" fill="#f47b3b" font-family="Arial, Helvetica, sans-serif" font-size="26" font-weight="800" letter-spacing="5">TAP LIST</text>
-  <rect x="270" y="296" width="64" height="5" fill="#f47b3b"/>
+  <text x="540" y="102" fill="#f7f4ee" font-family="Arial, Helvetica, sans-serif" font-size="58" font-weight="800" letter-spacing="16" text-anchor="middle">CRAFT</text>
+  <text x="540" y="245" fill="#f7f4ee" font-family="Arial, Helvetica, sans-serif" font-size="54" font-weight="900" letter-spacing="2" text-anchor="middle">${escapeXml(branchName.toUpperCase())}</text>
+  <text x="540" y="302" fill="#f47b3b" font-family="Arial, Helvetica, sans-serif" font-size="26" font-weight="800" letter-spacing="5" text-anchor="middle">TAP LIST</text>
+  <rect x="508" y="320" width="64" height="5" fill="#f47b3b"/>
   <text x="64" y="442" fill="#a7a39d" font-family="Arial, Helvetica, sans-serif" font-size="22" font-style="italic">Cervezas disponibles en barra</text>
   <text x="1016" y="442" fill="#a7a39d" font-family="Arial, Helvetica, sans-serif" font-size="20" text-anchor="end">${itemCount} taps</text>
-  <line x1="64" y1="468" x2="1016" y2="468" stroke="#454545" stroke-width="2"/>
   ${itemRows}
-  <line x1="64" y1="1775" x2="1016" y2="1775" stroke="#454545" stroke-width="2"/>
   <text x="64" y="1813" fill="#87837d" font-family="Arial, Helvetica, sans-serif" font-size="18">Última actualización ${escapeXml(publishedDate)} · Hora del centro</text>
   <text x="1016" y="1813" fill="#87837d" font-family="Arial, Helvetica, sans-serif" font-size="18" text-anchor="end">craftcervezas.com</text>
   <text x="540" y="1870" fill="#67645f" font-family="Arial, Helvetica, sans-serif" font-size="16" text-anchor="middle">El abuso en el consumo de este producto es nocivo para la salud</text>
@@ -80,19 +78,13 @@ export async function GET(request: NextRequest) {
     const rowFontSize = compact ? 27 : 31
     const secondaryFontSize = compact ? 17 : 19
     const rows = items.map((item, index) => {
-      const option = item.serving_options
-        .slice()
-        .sort((a, b) => a.display_order - b.display_order)[0]
       const y = 520 + index * rowHeight
       const name = escapeXml(item.beers.name)
       const details = escapeXml(`${item.beers.brewery} · ${item.beers.style}`)
-      const price = option ? `$${Number(option.price).toFixed(0)}` : '—'
       return `<text x="64" y="${y}" fill="#f47b3b" font-family="Arial, Helvetica, sans-serif" font-size="${compact ? 25 : 28}" font-weight="800">${String(item.tap_number ?? index + 1).padStart(2, '0')}</text>
       <text x="126" y="${y}" fill="#f7f4ee" font-family="Arial, Helvetica, sans-serif" font-size="${rowFontSize}" font-weight="800">${name}</text>
       <text x="126" y="${y + 27}" fill="#92908c" font-family="Arial, Helvetica, sans-serif" font-size="${secondaryFontSize}">${details}</text>
-      <text x="858" y="${y + 4}" fill="#b7b3ad" font-family="Arial, Helvetica, sans-serif" font-size="${compact ? 18 : 20}" text-anchor="end">${item.beers.abv}%</text>
-      <text x="1016" y="${y + 4}" fill="#f47b3b" font-family="Arial, Helvetica, sans-serif" font-size="${compact ? 23 : 26}" font-weight="800" text-anchor="end">${price}</text>
-      <rect x="64" y="${y + (compact ? 42 : 44)}" width="952" height="1" fill="#282828"/>`
+      <text x="1016" y="${y + 4}" fill="#b7b3ad" font-family="Arial, Helvetica, sans-serif" font-size="${compact ? 18 : 20}" text-anchor="end">${item.beers.abv}%</text>`
     }).join('\n')
 
     const heroDataUrl = await fetchImage(new URL(branch.image, siteUrl).toString())
