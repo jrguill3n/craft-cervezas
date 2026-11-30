@@ -1,6 +1,6 @@
 'use client'
 
-import { Download, ExternalLink, ImageDown } from 'lucide-react'
+import { ImageDown } from 'lucide-react'
 import { useEffect, useState } from 'react'
 
 const BRANCHES = [
@@ -15,7 +15,7 @@ export function TapListImagePage({ initialLocation }: { initialLocation: string 
     : 'americana'
   const [location, setLocation] = useState(validInitialLocation)
   const imageUrl = `/api/taplist-image?ubicacion=${location}`
-  const [previewUrl, setPreviewUrl] = useState(imageUrl)
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null)
 
   async function renderPng(url: string) {
     const response = await fetch(url, { cache: 'no-store' })
@@ -56,15 +56,6 @@ export function TapListImagePage({ initialLocation }: { initialLocation: string 
     }
   }, [imageUrl])
 
-  async function downloadPng() {
-    const pngUrl = previewUrl.startsWith('blob:') ? previewUrl : await renderPng(imageUrl)
-    const link = document.createElement('a')
-    link.href = pngUrl
-    link.download = `craft-${location}-tap-list.png`
-    link.click()
-    if (pngUrl !== previewUrl) URL.revokeObjectURL(pngUrl)
-  }
-
   function changeLocation(nextLocation: string) {
     setLocation(nextLocation)
     window.history.replaceState({}, '', `/taplist/share?ubicacion=${nextLocation}`)
@@ -99,46 +90,25 @@ export function TapListImagePage({ initialLocation }: { initialLocation: string 
           </div>
         </div>
 
-        <div className="mt-8 grid gap-8 lg:grid-cols-[minmax(0,25rem)_minmax(0,1fr)] lg:items-start">
-          <div className="overflow-hidden border border-foreground/15 bg-black shadow-2xl">
-            <img
-              key={imageUrl}
-              src={previewUrl}
-              alt={`Tap List de ${BRANCHES.find((branch) => branch.value === location)?.label ?? location}`}
-              className="block h-auto w-full"
-            />
+        <div className="mt-8 flex flex-col items-center gap-5">
+          <div className="w-full max-w-[34rem] overflow-hidden border border-foreground/15 bg-black shadow-2xl">
+            {previewUrl ? (
+              <img
+                key={previewUrl}
+                src={previewUrl}
+                alt={`Tap List de ${BRANCHES.find((branch) => branch.value === location)?.label ?? location}`}
+                className="block h-auto w-full select-none"
+              />
+            ) : (
+              <div className="flex aspect-[9/16] items-center justify-center text-xs tracking-widest text-muted-foreground">
+                GENERANDO IMAGEN…
+              </div>
+            )}
           </div>
-
-          <div className="flex flex-col gap-4 border-y border-foreground/15 py-6">
-            <p className="label-xs text-muted-foreground">ACCIONES</p>
-            <a
-              href="#download"
-              onClick={(event) => {
-                event.preventDefault()
-                void downloadPng()
-              }}
-              className="inline-flex min-h-12 items-center justify-center gap-2 bg-accent px-5 text-xs font-semibold tracking-widest text-accent-foreground"
-            >
-              <Download className="size-4" aria-hidden="true" />
-              DESCARGAR PNG
-            </a>
-            <a
-              href={imageUrl}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex min-h-12 items-center justify-center gap-2 border border-foreground/20 px-5 text-xs font-semibold tracking-widest text-foreground transition-colors hover:border-accent hover:text-accent"
-            >
-              <ExternalLink className="size-4" aria-hidden="true" />
-              ABRIR IMAGEN
-            </a>
-            <div className="mt-3 border-t border-foreground/10 pt-5 text-sm leading-relaxed text-muted-foreground">
-              <p className="flex items-center gap-2 font-semibold text-foreground">
-                <ImageDown className="size-4 text-accent" aria-hidden="true" />
-                Formato listo para Stories
-              </p>
-              <p className="mt-2">1080 × 1920 px. El archivo no se publica automáticamente en Instagram.</p>
-            </div>
-          </div>
+          <p className="flex items-center gap-2 text-center text-sm text-muted-foreground">
+            <ImageDown className="size-4 shrink-0 text-accent" aria-hidden="true" />
+            En móvil, mantén presionada la imagen para guardarla en Fotos.
+          </p>
         </div>
       </div>
     </main>
