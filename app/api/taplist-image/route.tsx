@@ -1,10 +1,10 @@
-import { ImageResponse } from 'next/og'
+import sharp from 'sharp'
 import { NextRequest, NextResponse } from 'next/server'
 import { getBranch } from '@/lib/craft-content'
 import { getPublishedTapList } from '@/lib/tap-list'
 import { siteUrl } from '@/lib/site'
 
-export const runtime = 'edge'
+export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
 
 const dateFormatter = new Intl.DateTimeFormat('es-MX', {
@@ -14,17 +14,55 @@ const dateFormatter = new Intl.DateTimeFormat('es-MX', {
   timeZone: 'America/Mexico_City',
 })
 
-function getSlug(request: NextRequest) {
-  return request.nextUrl.searchParams.get('ubicacion')?.trim().toLowerCase() ?? ''
+function escapeXml(value: string) {
+  return value
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&apos;')
+}
+
+async function fetchImage(url: string) {
+  const response = await fetch(url, { cache: 'no-store' })
+  if (!response.ok) throw new Error(`Could not fetch image: ${response.status}`)
+  return Buffer.from(await response.arrayBuffer())
+}
+
+function buildOverlaySvg({
+  branchName,
+  itemRows,
+  publishedDate,
+  itemCount,
+}: {
+  branchName: string
+  itemRows: string
+  publishedDate: string
+  itemCount: number
+}) {
+  return `<svg width="1080" height="1920" viewBox="0 0 1080 1920" xmlns="http://www.w3.org/2000/svg">
+  <rect width="1080" height="1920" fill="#050505"/>
+  <rect width="1080" height="380" fill="#000000" fill-opacity="0.56"/>
+  <text x="64" y="86" fill="#f7f4ee" font-family="Arial, Helvetica, sans-serif" font-size="34" font-weight="800" letter-spacing="12">CRAFT</text>
+  <text x="64" y="265" fill="#f7f4ee" font-family="Arial, Helvetica, sans-serif" font-size="72" font-weight="900" letter-spacing="2">${escapeXml(branchName.toUpperCase())}</text>
+  <text x="64" y="315" fill="#f47b3b" font-family="Arial, Helvetica, sans-serif" font-size="26" font-weight="800" letter-spacing="5">TAP LIST</text>
+  <rect x="270" y="296" width="64" height="5" fill="#f47b3b"/>
+  <text x="64" y="442" fill="#a7a39d" font-family="Arial, Helvetica, sans-serif" font-size="22" font-style="italic">Cervezas disponibles en barra</text>
+  <text x="1016" y="442" fill="#a7a39d" font-family="Arial, Helvetica, sans-serif" font-size="20" text-anchor="end">${itemCount} taps</text>
+  <line x1="64" y1="468" x2="1016" y2="468" stroke="#454545" stroke-width="2"/>
+  ${itemRows}
+  <line x1="64" y1="1775" x2="1016" y2="1775" stroke="#454545" stroke-width="2"/>
+  <text x="64" y="1813" fill="#87837d" font-family="Arial, Helvetica, sans-serif" font-size="18">Última actualización ${escapeXml(publishedDate)} · Hora del centro</text>
+  <text x="1016" y="1813" fill="#87837d" font-family="Arial, Helvetica, sans-serif" font-size="18" text-anchor="end">craftcervezas.com</text>
+  <text x="540" y="1870" fill="#67645f" font-family="Arial, Helvetica, sans-serif" font-size="16" text-anchor="middle">El abuso en el consumo de este producto es nocivo para la salud</text>
+</svg>`
 }
 
 export async function GET(request: NextRequest) {
-  const slug = getSlug(request)
+  const slug = request.nextUrl.searchParams.get('ubicacion')?.trim().toLowerCase() ?? ''
   const branch = getBranch(slug)
 
-  if (!branch) {
-    return NextResponse.json({ error: 'Sucursal inválida' }, { status: 400 })
-  }
+  if (!branch) return NextResponse.json({ error: 'Sucursal inválida' }, { status: 400 })
 
   try {
     const tapList = await getPublishedTapList(slug)
@@ -34,129 +72,57 @@ export async function GET(request: NextRequest) {
 
     const items = tapList.tap_list_items
     const compact = items.length > 15
-    const heroImageUrl = new URL(branch.image, siteUrl).toString()
-    const logoUrl = new URL('/brand/craft-logo-blanco.png', siteUrl).toString()
-    const publishedDate = tapList.published_at
-      ? dateFormatter.format(new Date(tapList.published_at))
-      : 'Sin fecha'
+    const rowHeight = compact ? 70 : 80
+    const rowFontSize = compact ? 27 : 31
+    const secondaryFontSize = compact ? 17 : 19
+    const rows = items.map((item, index) => {
+      const option = item.serving_options
+        .slice()
+        .sort((a, b) => a.display_order - b.display_order)[0]
+      const y = 520 + index * rowHeight
+      const name = escapeXml(item.beers.name)
+      const details = escapeXml(`${item.beers.brewery} · ${item.beers.style}`)
+      const price = option ? `$${Number(option.price).toFixed(0)}` : '—'
+      return `<text x="64" y="${y}" fill="#f47b3b" font-family="Arial, Helvetica, sans-serif" font-size="${compact ? 25 : 28}" font-weight="800">${String(item.tap_number ?? index + 1).padStart(2, '0')}</text>
+      <text x="126" y="${y}" fill="#f7f4ee" font-family="Arial, Helvetica, sans-serif" font-size="${rowFontSize}" font-weight="800">${name}</text>
+      <text x="126" y="${y + 27}" fill="#92908c" font-family="Arial, Helvetica, sans-serif" font-size="${secondaryFontSize}">${details}</text>
+      <text x="858" y="${y + 4}" fill="#b7b3ad" font-family="Arial, Helvetica, sans-serif" font-size="${compact ? 18 : 20}" text-anchor="end">${item.beers.abv}%</text>
+      <text x="1016" y="${y + 4}" fill="#f47b3b" font-family="Arial, Helvetica, sans-serif" font-size="${compact ? 23 : 26}" font-weight="800" text-anchor="end">${price}</text>
+      <line x1="64" y1="${y + rowHeight - 16}" x2="1016" y2="${y + rowHeight - 16}" stroke="#282828" stroke-width="1"/>`
+    }).join('\n')
 
-    const response = new ImageResponse(
-      (
-        <div
-          style={{
-            background: '#050505',
-            color: '#f7f4ee',
-            display: 'flex',
-            flexDirection: 'column',
-            fontFamily: 'Arial, Helvetica, sans-serif',
-            height: '100%',
-            width: '100%',
-          }}
-        >
-          <div
-            style={{
-              display: 'flex',
-              flexDirection: 'column',
-              height: 380,
-              justifyContent: 'flex-end',
-              overflow: 'hidden',
-              padding: '42px 64px 44px',
-              position: 'relative',
-            }}
-          >
-            <img
-              src={heroImageUrl}
-              alt=""
-              style={{
-                height: '100%',
-                left: 0,
-                objectFit: 'cover',
-                position: 'absolute',
-                top: 0,
-                width: '100%',
-              }}
-            />
-            <div
-              style={{
-                background: 'rgba(0, 0, 0, .56)',
-                height: '100%',
-                left: 0,
-                position: 'absolute',
-                top: 0,
-                width: '100%',
-              }}
-            />
-            <div style={{ alignItems: 'flex-start', display: 'flex', flexDirection: 'column', position: 'relative' }}>
-              <img src={logoUrl} alt="Craft" style={{ height: 34, width: 'auto' }} />
-              <div style={{ color: '#f7f4ee', fontSize: 72, fontWeight: 900, letterSpacing: 2, lineHeight: 1, marginTop: 42 }}>
-                {branch.name.toUpperCase()}
-              </div>
-              <div style={{ alignItems: 'center', display: 'flex', marginTop: 12 }}>
-                <span style={{ color: '#f47b3b', fontSize: 26, fontWeight: 800, letterSpacing: 5 }}>TAP LIST</span>
-                <span style={{ background: '#f47b3b', height: 5, marginLeft: 18, width: 64 }} />
-              </div>
-            </div>
-          </div>
+    const hero = await fetchImage(new URL(branch.image, siteUrl).toString())
+    const heroCrop = await sharp(hero).resize(1080, 380, { fit: 'cover', position: 'centre' }).toBuffer()
+    const overlay = Buffer.from(buildOverlaySvg({
+      branchName: branch.name,
+      itemRows: rows,
+      publishedDate: tapList.published_at ? dateFormatter.format(new Date(tapList.published_at)) : 'Sin fecha',
+      itemCount: items.length,
+    }))
+    const png = await sharp({
+      create: {
+        width: 1080,
+        height: 1920,
+        channels: 4,
+        background: '#050505',
+      },
+    })
+      .composite([
+        { input: heroCrop, top: 0, left: 0 },
+        { input: overlay, top: 0, left: 0 },
+      ])
+      .png()
+      .toBuffer()
 
-          <div style={{ display: 'flex', flex: 1, flexDirection: 'column', padding: '34px 64px 28px' }}>
-            <div style={{ alignItems: 'flex-end', borderBottom: '2px solid #454545', display: 'flex', justifyContent: 'space-between', paddingBottom: 18 }}>
-              <span style={{ color: '#a7a39d', fontSize: 22, fontStyle: 'italic' }}>Cervezas disponibles en barra</span>
-              <span style={{ color: '#a7a39d', fontSize: 20 }}>{items.length} taps</span>
-            </div>
-
-            <div style={{ display: 'flex', flex: 1, flexDirection: 'column' }}>
-              {items.map((item, index) => {
-                const option = item.serving_options
-                  .slice()
-                  .sort((a, b) => a.display_order - b.display_order)[0]
-                return (
-                  <div
-                    key={item.id}
-                    style={{
-                      alignItems: 'center',
-                      borderBottom: '1px solid #282828',
-                      display: 'flex',
-                      minHeight: compact ? 70 : 80,
-                      padding: compact ? '8px 0' : '11px 0',
-                    }}
-                  >
-                    <div style={{ color: '#f47b3b', fontSize: compact ? 25 : 28, fontWeight: 800, width: 62 }}>
-                      {String(item.tap_number ?? index + 1).padStart(2, '0')}
-                    </div>
-                    <div style={{ display: 'flex', flex: 1, flexDirection: 'column', minWidth: 0 }}>
-                      <div style={{ color: '#f7f4ee', fontSize: compact ? 27 : 31, fontWeight: 800, lineHeight: 1.05 }}>
-                        {item.beers.name}
-                      </div>
-                      <div style={{ color: '#92908c', fontSize: compact ? 17 : 19, marginTop: 6 }}>
-                        {item.beers.brewery} · {item.beers.style}
-                      </div>
-                    </div>
-                    <div style={{ color: '#b7b3ad', fontSize: compact ? 18 : 20, textAlign: 'right', width: 84 }}>
-                      {item.beers.abv}%
-                    </div>
-                    <div style={{ color: '#f47b3b', fontSize: compact ? 23 : 26, fontWeight: 800, textAlign: 'right', width: 112 }}>
-                      {option ? `$${Number(option.price).toFixed(0)}` : '—'}
-                    </div>
-                  </div>
-                )
-              })}
-            </div>
-
-            <div style={{ borderTop: '2px solid #454545', display: 'flex', justifyContent: 'space-between', paddingTop: 18 }}>
-              <span style={{ color: '#87837d', fontSize: 18 }}>Última actualización {publishedDate} · Hora del centro</span>
-              <span style={{ color: '#87837d', fontSize: 18 }}>craftcervezas.com</span>
-            </div>
-          </div>
-        </div>
-      ),
-      { height: 1920, width: 1080 },
-    )
-
+    const headers = new Headers({
+      'Cache-Control': 'no-store',
+      'Content-Type': 'image/png',
+    })
     if (request.nextUrl.searchParams.get('download') === '1') {
-      response.headers.set('Content-Disposition', `attachment; filename="craft-${slug}-tap-list.png"`)
+      headers.set('Content-Disposition', `attachment; filename="craft-${slug}-tap-list.png"`)
     }
 
-    return response
+    return new NextResponse(png, { headers })
   } catch (error) {
     console.error('[taplist-image] Could not generate image:', error)
     return NextResponse.json({ error: 'No se pudo generar la imagen' }, { status: 500 })
