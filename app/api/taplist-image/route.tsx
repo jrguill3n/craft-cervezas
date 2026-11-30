@@ -4,7 +4,7 @@ import { getBranch } from '@/lib/craft-content'
 import { getPublishedTapList } from '@/lib/tap-list'
 import { siteUrl } from '@/lib/site'
 
-export const runtime = 'nodejs'
+export const runtime = 'edge'
 export const dynamic = 'force-dynamic'
 
 const dateFormatter = new Intl.DateTimeFormat('es-MX', {
