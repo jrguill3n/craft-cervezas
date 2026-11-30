@@ -15,7 +15,33 @@ export function TapListImagePage({ initialLocation }: { initialLocation: string 
     : 'americana'
   const [location, setLocation] = useState(validInitialLocation)
   const imageUrl = `/api/taplist-image?ubicacion=${location}`
-  const downloadUrl = `${imageUrl}&download=1`
+
+  async function downloadPng() {
+    const response = await fetch(imageUrl, { cache: 'no-store' })
+    if (!response.ok) throw new Error('No se pudo generar la imagen')
+    const svgBlob = await response.blob()
+    const objectUrl = URL.createObjectURL(svgBlob)
+    const image = new Image()
+    image.onload = () => {
+      const canvas = document.createElement('canvas')
+      canvas.width = 1080
+      canvas.height = 1920
+      const context = canvas.getContext('2d')
+      if (!context) return
+      context.drawImage(image, 0, 0, 1080, 1920)
+      canvas.toBlob((png) => {
+        if (!png) return
+        const downloadUrl = URL.createObjectURL(png)
+        const link = document.createElement('a')
+        link.href = downloadUrl
+        link.download = `craft-${location}-tap-list.png`
+        link.click()
+        URL.revokeObjectURL(downloadUrl)
+      }, 'image/png')
+      URL.revokeObjectURL(objectUrl)
+    }
+    image.src = objectUrl
+  }
 
   function changeLocation(nextLocation: string) {
     setLocation(nextLocation)
@@ -64,8 +90,11 @@ export function TapListImagePage({ initialLocation }: { initialLocation: string 
           <div className="flex flex-col gap-4 border-y border-foreground/15 py-6">
             <p className="label-xs text-muted-foreground">ACCIONES</p>
             <a
-              href={downloadUrl}
-              download
+              href="#download"
+              onClick={(event) => {
+                event.preventDefault()
+                void downloadPng()
+              }}
               className="inline-flex min-h-12 items-center justify-center gap-2 bg-accent px-5 text-xs font-semibold tracking-widest text-accent-foreground"
             >
               <Download className="size-4" aria-hidden="true" />

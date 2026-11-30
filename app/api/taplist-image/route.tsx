@@ -1,4 +1,3 @@
-import sharp from 'sharp'
 import { NextRequest, NextResponse } from 'next/server'
 import { getBranch } from '@/lib/craft-content'
 import { getPublishedTapList } from '@/lib/tap-list'
@@ -26,7 +25,9 @@ function escapeXml(value: string) {
 async function fetchImage(url: string) {
   const response = await fetch(url, { cache: 'no-store' })
   if (!response.ok) throw new Error(`Could not fetch image: ${response.status}`)
-  return Buffer.from(await response.arrayBuffer())
+  const contentType = response.headers.get('content-type') ?? 'image/webp'
+  const base64 = Buffer.from(await response.arrayBuffer()).toString('base64')
+  return `data:${contentType};base64,${base64}`
 }
 
 function buildOverlaySvg({
@@ -34,14 +35,17 @@ function buildOverlaySvg({
   itemRows,
   publishedDate,
   itemCount,
+  heroDataUrl,
 }: {
   branchName: string
   itemRows: string
   publishedDate: string
   itemCount: number
+  heroDataUrl: string
 }) {
   return `<svg width="1080" height="1920" viewBox="0 0 1080 1920" xmlns="http://www.w3.org/2000/svg">
   <rect width="1080" height="1920" fill="#050505"/>
+  <image href="${heroDataUrl}" x="0" y="0" width="1080" height="380" preserveAspectRatio="xMidYMid slice"/>
   <rect width="1080" height="380" fill="#000000" fill-opacity="0.56"/>
   <text x="64" y="86" fill="#f7f4ee" font-family="Arial, Helvetica, sans-serif" font-size="34" font-weight="800" letter-spacing="12">CRAFT</text>
   <text x="64" y="265" fill="#f7f4ee" font-family="Arial, Helvetica, sans-serif" font-size="72" font-weight="900" letter-spacing="2">${escapeXml(branchName.toUpperCase())}</text>
@@ -91,38 +95,24 @@ export async function GET(request: NextRequest) {
       <line x1="64" y1="${y + rowHeight - 16}" x2="1016" y2="${y + rowHeight - 16}" stroke="#282828" stroke-width="1"/>`
     }).join('\n')
 
-    const hero = await fetchImage(new URL(branch.image, siteUrl).toString())
-    const heroCrop = await sharp(hero).resize(1080, 380, { fit: 'cover', position: 'centre' }).toBuffer()
-    const overlay = Buffer.from(buildOverlaySvg({
+    const heroDataUrl = await fetchImage(new URL(branch.image, siteUrl).toString())
+    const svg = buildOverlaySvg({
       branchName: branch.name,
       itemRows: rows,
       publishedDate: tapList.published_at ? dateFormatter.format(new Date(tapList.published_at)) : 'Sin fecha',
       itemCount: items.length,
-    }))
-    const png = await sharp({
-      create: {
-        width: 1080,
-        height: 1920,
-        channels: 4,
-        background: '#050505',
-      },
+      heroDataUrl,
     })
-      .composite([
-        { input: heroCrop, top: 0, left: 0 },
-        { input: overlay, top: 0, left: 0 },
-      ])
-      .png()
-      .toBuffer()
 
     const headers = new Headers({
       'Cache-Control': 'no-store',
-      'Content-Type': 'image/png',
+      'Content-Type': 'image/svg+xml; charset=utf-8',
     })
     if (request.nextUrl.searchParams.get('download') === '1') {
-      headers.set('Content-Disposition', `attachment; filename="craft-${slug}-tap-list.png"`)
+      headers.set('Content-Disposition', `inline; filename="craft-${slug}-tap-list.svg"`)
     }
 
-    return new NextResponse(png, { headers })
+    return new NextResponse(svg, { headers })
   } catch (error) {
     console.error('[taplist-image] Could not generate image:', error)
     return NextResponse.json({ error: 'No se pudo generar la imagen' }, { status: 500 })
