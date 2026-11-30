@@ -36,18 +36,20 @@ function buildOverlaySvg({
   publishedDate,
   itemCount,
   heroDataUrl,
+  logoDataUrl,
 }: {
   branchName: string
   itemRows: string
   publishedDate: string
   itemCount: number
   heroDataUrl: string
+  logoDataUrl: string
 }) {
   return `<svg width="1080" height="1920" viewBox="0 0 1080 1920" xmlns="http://www.w3.org/2000/svg">
   <rect width="1080" height="1920" fill="#050505"/>
   <image href="${heroDataUrl}" x="0" y="0" width="1080" height="380" preserveAspectRatio="xMidYMid slice"/>
   <rect width="1080" height="380" fill="#000000" fill-opacity="0.56"/>
-  <text x="540" y="130" fill="#f7f4ee" font-family="Arial, Helvetica, sans-serif" font-size="92" font-weight="800" letter-spacing="22" text-anchor="middle">CRAFT</text>
+  <image href="${logoDataUrl}" x="300" y="44" width="480" height="112" preserveAspectRatio="xMidYMid meet"/>
   <text x="540" y="210" fill="#f7f4ee" font-family="Arial, Helvetica, sans-serif" font-size="40" font-weight="900" letter-spacing="2" text-anchor="middle">${escapeXml(branchName.toUpperCase())}</text>
   <text x="540" y="270" fill="#f47b3b" font-family="Arial, Helvetica, sans-serif" font-size="26" font-weight="800" letter-spacing="5" text-anchor="middle">TAP LIST</text>
   <rect x="508" y="288" width="64" height="5" fill="#f47b3b"/>
@@ -88,12 +90,14 @@ export async function GET(request: NextRequest) {
     }).join('\n')
 
     const heroDataUrl = await fetchImage(new URL(branch.image, siteUrl).toString())
+    const logoDataUrl = await fetchImage(new URL('/brand/craft-logo-blanco.png', siteUrl).toString())
     const svg = buildOverlaySvg({
       branchName: branch.name,
       itemRows: rows,
       publishedDate: tapList.published_at ? dateFormatter.format(new Date(tapList.published_at)) : 'Sin fecha',
       itemCount: items.length,
       heroDataUrl,
+      logoDataUrl,
     })
 
     const headers = new Headers({
