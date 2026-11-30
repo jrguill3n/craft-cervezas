@@ -2,7 +2,7 @@
 
 import { useState, useTransition, type PointerEvent as ReactPointerEvent } from 'react'
 import { useRouter } from 'next/navigation'
-import { Plus, X, Save, Pencil, ChevronDown, GripVertical } from 'lucide-react'
+import { Plus, X, Save, Pencil, ChevronDown, GripVertical, ImageDown } from 'lucide-react'
 import type { BeerRow, LocationRow, ProfileRow, TapListFull, TapListItemFull } from '@/lib/db-types'
 import { compareTapListItems } from '@/lib/tap-list-order'
 import { saveAndPublishTapList } from '@/app/admin/actions'
@@ -219,9 +219,21 @@ export function TapListEditor({ locations, tapLists, allBeers, profile, initialL
           </div>
 
           {!isEditing && (
-            <button onClick={handleEdit} disabled={isPending} className="hidden min-h-11 shrink-0 items-center gap-2 border border-foreground/25 px-4 text-xs font-semibold tracking-widest md:inline-flex">
-              <Pencil className="size-4" aria-hidden="true" /> EDITAR
-            </button>
+            <div className="hidden items-center gap-2 md:flex">
+              {activeLocation?.slug ? (
+                <a
+                  href={`/taplist/share?ubicacion=${encodeURIComponent(activeLocation.slug)}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex min-h-11 shrink-0 items-center gap-2 border border-foreground/25 px-4 text-xs font-semibold tracking-widest transition-colors hover:border-accent hover:text-accent"
+                >
+                  <ImageDown className="size-4" aria-hidden="true" /> IMAGEN IG
+                </a>
+              ) : null}
+              <button onClick={handleEdit} disabled={isPending} className="inline-flex min-h-11 shrink-0 items-center gap-2 border border-foreground/25 px-4 text-xs font-semibold tracking-widest">
+                <Pencil className="size-4" aria-hidden="true" /> EDITAR
+              </button>
+            </div>
           )}
         </div>
 
@@ -251,9 +263,21 @@ export function TapListEditor({ locations, tapLists, allBeers, profile, initialL
               </p>
             </div>
             {!isEditing && (
-              <button onClick={handleEdit} disabled={isPending} className="inline-flex min-h-12 shrink-0 items-center gap-2 border border-foreground/25 px-3 text-[0.65rem] font-semibold tracking-widest">
-                <Pencil className="size-4" aria-hidden="true" /> EDITAR
-              </button>
+              <div className="flex shrink-0 items-center gap-2">
+                {activeLocation?.slug ? (
+                  <a
+                    href={`/taplist/share?ubicacion=${encodeURIComponent(activeLocation.slug)}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex min-h-12 items-center gap-2 border border-foreground/25 px-3 text-[0.65rem] font-semibold tracking-widest"
+                  >
+                    <ImageDown className="size-4" aria-hidden="true" /> IMAGEN
+                  </a>
+                ) : null}
+                <button onClick={handleEdit} disabled={isPending} className="inline-flex min-h-12 shrink-0 items-center gap-2 border border-foreground/25 px-3 text-[0.65rem] font-semibold tracking-widest">
+                  <Pencil className="size-4" aria-hidden="true" /> EDITAR
+                </button>
+              </div>
             )}
           </div>
         </div>
