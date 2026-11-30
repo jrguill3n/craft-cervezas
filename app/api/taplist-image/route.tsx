@@ -92,7 +92,7 @@ export async function GET(request: NextRequest) {
       <text x="126" y="${y + 27}" fill="#92908c" font-family="Arial, Helvetica, sans-serif" font-size="${secondaryFontSize}">${details}</text>
       <text x="858" y="${y + 4}" fill="#b7b3ad" font-family="Arial, Helvetica, sans-serif" font-size="${compact ? 18 : 20}" text-anchor="end">${item.beers.abv}%</text>
       <text x="1016" y="${y + 4}" fill="#f47b3b" font-family="Arial, Helvetica, sans-serif" font-size="${compact ? 23 : 26}" font-weight="800" text-anchor="end">${price}</text>
-      <line x1="64" y1="${y + rowHeight - 16}" x2="1016" y2="${y + rowHeight - 16}" stroke="#282828" stroke-width="1"/>`
+      <line x1="64" y1="${y + (compact ? 42 : 44)}" x2="1016" y2="${y + rowHeight - 16}" stroke="#282828" stroke-width="1"/>`
     }).join('\n')
 
     const heroDataUrl = await fetchImage(new URL(branch.image, siteUrl).toString())
